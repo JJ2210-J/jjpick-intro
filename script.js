@@ -211,8 +211,17 @@ let isSubmitting = false;   // 보내는 중이면 true — 중복 제출을 막
 // 완료
 const doneMessage = document.querySelector('#doneMessage');
 
+// 13주차: 작성 중인 요청 임시 보관(sessionStorage — 같은 탭에서 새로고침해도 남고, 탭을 닫으면 사라진다)
+const DRAFT_KEY = 'jjpick.requestDraft.v1';
+const draftNotice = document.querySelector('.draft-notice');
+const draftStatus = document.querySelector('#draftStatus');
+const draftDiscard = document.querySelector('#draftDiscard');
+let currentStep = 1;
+
 // 단계 하나만 보여 주고, 위쪽 단계 표시와 진행 문구를 함께 바꾼다
-function showStep(step) {
+// 13주차: save 가 false 가 아니면 단계를 옮길 때도 임시 보관한다(복구할 때는 false 로 불러서 다시 저장하지 않는다)
+function showStep(step, save) {
+  currentStep = step;
   requestSteps.forEach(function (item) {
     item.hidden = Number(item.dataset.step) !== step;
   });
@@ -234,6 +243,10 @@ function showStep(step) {
   } else {
     flowProgress.textContent = '요청 완료 · 세 단계를 모두 마쳤어요';
     flowProgress.classList.add('is-complete');
+  }
+
+  if (save !== false && step <= 3) {
+    saveDraft();
   }
 }
 
@@ -562,6 +575,7 @@ function setSubmitState(state) {
     button.disabled = isSubmitting;
   });
   agreeCheck.disabled = isSubmitting;
+  draftDiscard.disabled = isSubmitting;   // 13주차: 보내는 중에는 "처음부터 입력하기"도 잠근다
 
   sendStatus.classList.remove('is-loading', 'is-error');
   if (state === 'loading') {
@@ -635,7 +649,8 @@ stepConfirm.addEventListener('submit', function (event) {
       return;
     }
 
-    // 성공: 완료 안내로 이동
+    // 성공: 임시 보관한 내용을 지우고 완료 안내로 이동(13주차)
+    clearDraft();
     setSubmitState('idle');
     doneMessage.textContent = '"' + itemInput.value.trim() + '"(' + getCategory() + ' · ' + budgetSelect.value +
       ') 추천 요청을 받았어요. 내 요청 목록에 저장했으니, 직접 써 본 영상이 올라오기 전까지 언제든 취소할 수 있어요.';
@@ -666,8 +681,141 @@ function resetRequest() {
 }
 
 document.querySelector('#requestRestart').addEventListener('click', function () {
+  clearDraft();
   resetRequest();
   goToStep(1);
+});
+
+// ===== 13주차: 작성 중인 요청을 새로고침 뒤에도 이어 쓰기 =====
+// 저장: 입력·선택을 바꾸거나 1~3단계를 옮길 때 / 복구: 페이지를 열 때 한 번 / 삭제: 처음부터 입력·요청 저장 성공·다른 제품 요청하기
+
+function getDraftValues() {
+  return {
+    item: itemInput.value,
+    category: getCategory(),
+    budget: budgetSelect.value,
+    usedBefore: usedBefore.checked,
+    usedNote: usedNote.value,
+    memo: memoInput.value,
+    step: currentStep
+  };
+}
+
+// 아무것도 입력·선택하지 않은 처음 상태는 보관하지 않는다
+function hasDraftInput(draft) {
+  return draft.item.trim() !== '' || draft.category !== '' || draft.budget !== '' ||
+    draft.usedBefore || draft.memo.trim() !== '';
+}
+
+function showDraftStatus(text, isError) {
+  draftStatus.textContent = text;
+  draftNotice.classList.toggle('is-error', isError === true);
+}
+
+function saveDraft() {
+  if (requestFlow.hidden) {
+    return;
+  }
+  const draft = getDraftValues();
+  if (!hasDraftInput(draft)) {
+    clearDraft();
+    return;
+  }
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    const savedText = '작성 중인 내용을 이 탭에 임시 보관했어요. 새로고침해도 이어서 쓸 수 있어요.';
+    if (draftStatus.textContent !== savedText) {
+      showDraftStatus(savedText, false);
+    }
+    draftDiscard.hidden = false;
+  } catch (error) {
+    showDraftStatus('작성 내용을 임시 보관하지 못했어요. 지금 입력한 내용은 화면에 그대로 있지만, 새로고침하면 사라질 수 있어요.', true);
+  }
+}
+
+// 보관한 값을 꺼낸다 — 없거나 읽을 수 없으면 null(빈 양식으로 시작)
+function readDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+    if (!draft || typeof draft.item !== 'string') {
+      return null;
+    }
+    return draft;
+  } catch (error) {
+    return null;
+  }
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch (error) {
+    // 저장소에 접근할 수 없으면 지울 것도 없다
+  }
+  draftDiscard.hidden = true;
+  showDraftStatus('', false);
+}
+
+// 값을 채운 뒤 글자 수·조건부 칸·요약·단계 표시까지 맞춘다
+function restoreDraft() {
+  const draft = readDraft();
+  if (draft === null) {
+    return;
+  }
+
+  itemInput.value = draft.item.slice(0, maxLength);
+  categoryInputs.forEach(function (input) {
+    input.checked = input.value === draft.category;
+  });
+  const budgets = Array.from(budgetSelect.options).map(function (option) { return option.value; });
+  budgetSelect.value = budgets.includes(draft.budget) ? draft.budget : '';
+  usedBefore.checked = draft.usedBefore === true;
+  setUsedDetail(usedBefore.checked);
+  usedNote.value = typeof draft.usedNote === 'string' ? draft.usedNote.slice(0, USED_MAX) : '';
+  memoInput.value = typeof draft.memo === 'string' ? draft.memo.slice(0, memoInput.maxLength) : '';
+  updateItemCount();
+  updateUsedCount();
+
+  // 단계는 1~3 이고, 앞 단계의 필수값이 채워져 있을 때만 그 단계로 연다
+  let step = [1, 2, 3].includes(draft.step) ? draft.step : 1;
+  if (step >= 2 && checkItem(itemInput.value.trim()).type !== 'ok') {
+    step = 1;
+  }
+  const optionReady = getCategory() !== '' && budgetSelect.value !== '' &&
+    (!usedBefore.checked || usedNote.value.trim().length >= USED_MIN);
+  if (step === 3 && !optionReady) {
+    step = 2;
+  }
+
+  requestIntro.hidden = true;
+  requestFlow.hidden = false;
+  if (step === 3) {
+    showSummary();
+  }
+  showStep(step, false);
+  let restoredText = '작성하던 요청을 불러왔어요. ' + step + '단계(' + stepNames[step - 1] + ')부터 이어서 작성하세요.';
+  if (step === 3) {
+    restoredText += ' 보내려면 아래 안내 확인에 다시 체크해 주세요.';
+  }
+  showDraftStatus(restoredText, false);
+  draftDiscard.hidden = false;
+}
+
+// 입력·선택이 바뀔 때마다 보관한다
+[stepItem, stepOption].forEach(function (form) {
+  form.addEventListener('input', saveDraft);
+  form.addEventListener('change', saveDraft);
+});
+
+// 처음부터 입력하기: 임시값과 입력을 지우고 빈 1단계를 연다(내 요청 목록은 그대로)
+draftDiscard.addEventListener('click', function () {
+  if (isSubmitting) {
+    return;
+  }
+  clearDraft();
+  resetRequest();
+  goToStep(1);
+  showDraftStatus('처음부터 입력할 수 있어요. 내 요청 목록은 그대로예요.', false);
 });
 
 // ===== 중간고사: 내 요청 목록 (요청 완료 → 목록 추가 → 취소 / 다시 요청) =====
@@ -1305,3 +1453,6 @@ productModalSave.addEventListener('click', function () {
   modalCard.querySelector('.save-button').click();
   syncModalSave();
 });
+
+// 13주차: 페이지를 열 때 작성 중이던 요청이 있으면 한 번 불러온다(내 요청 목록을 불러온 뒤라 중복 요청 검사도 된다)
+restoreDraft();
