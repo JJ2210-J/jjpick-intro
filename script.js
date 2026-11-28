@@ -793,7 +793,9 @@ function restoreDraft() {
     showSummary();
   }
   showStep(step, false);
-  let restoredText = '작성하던 요청을 불러왔어요. ' + step + '단계(' + stepNames[step - 1] + ')부터 이어서 작성하세요.';
+  // 13주차 사용자 테스트(A01 T2) 뒤 수정: 2단계에서는 제품명이 안 보여서, 무엇을 불러왔는지 안내에 이름을 넣는다
+  const restoredName = itemInput.value.trim() !== '' ? '"' + itemInput.value.trim() + '" ' : '';
+  let restoredText = '작성하던 ' + restoredName + '요청을 불러왔어요. ' + step + '단계(' + stepNames[step - 1] + ')부터 이어서 작성하세요.';
   if (step === 3) {
     restoredText += ' 보내려면 아래 안내 확인에 다시 체크해 주세요.';
   }
@@ -812,10 +814,12 @@ draftDiscard.addEventListener('click', function () {
   if (isSubmitting) {
     return;
   }
+  const discardedName = itemInput.value.trim();
   clearDraft();
   resetRequest();
   goToStep(1);
-  showDraftStatus('처음부터 입력할 수 있어요. 내 요청 목록은 그대로예요.', false);
+  const discardedText = discardedName !== '' ? '작성하던 "' + discardedName + '" 내용을 지웠어요. ' : '';
+  showDraftStatus(discardedText + '처음부터 입력할 수 있어요. 내 요청 목록은 그대로예요.', false);
 });
 
 // ===== 중간고사: 내 요청 목록 (요청 완료 → 목록 추가 → 취소 / 다시 요청) =====
