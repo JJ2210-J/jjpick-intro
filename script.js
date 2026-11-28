@@ -1458,5 +1458,27 @@ productModalSave.addEventListener('click', function () {
   syncModalSave();
 });
 
+// 13주차 사용자 테스트용: 주소에 ?test=t1 / ?test=t2 가 있으면 과업 시작 상태(쓰다 만 요청)를 이 탭에 넣는다
+// 넣은 뒤에는 주소에서 지워서, 참여자가 새로고침해도 다시 덮어쓰지 않는다. 내 요청 목록은 건드리지 않는다
+function seedTestDraft() {
+  const params = new URLSearchParams(location.search);
+  const seeds = {
+    t1: { item: '무선 청소기', category: '가전', budget: '10만 원 이상', usedBefore: true,
+      usedNote: '유선 청소기를 썼는데 선이 자꾸 걸려요', memo: '원룸이라 보관이 쉬우면 좋겠어요', step: 3 },
+    t2: { item: '에어컨 청소 솔', category: '리빙', budget: '', usedBefore: false, usedNote: '', memo: '', step: 2 }
+  };
+  const seed = seeds[params.get('test')];
+  if (!seed) {
+    return;
+  }
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(seed));
+  } catch (error) {
+    // 저장소를 쓸 수 없으면 시작 상태 없이 연다
+  }
+  history.replaceState(null, '', location.pathname + '#request');
+}
+seedTestDraft();
+
 // 13주차: 페이지를 열 때 작성 중이던 요청이 있으면 한 번 불러온다(내 요청 목록을 불러온 뒤라 중복 요청 검사도 된다)
 restoreDraft();
