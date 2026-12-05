@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="JJ픽은 주방·가전·리빙 살림 꿀템을 짧은 영상으로 소개하고, 영상에 나온 제품을 한 페이지에 모아 보여 주는 추천 서비스입니다.">
   <title>서비스 소개 | JJ픽</title>
-  <link rel="stylesheet" href="style.css?v=20261130">
+  <link rel="stylesheet" href="style.css?v=20261206">
 </head>
 <body>
   <!--
@@ -352,10 +352,14 @@
       <h2>추천 요청</h2>
       <p>고민 중인 살림템을 알려 주시면 직접 써 보고 영상으로 추천해 드려요. 세 단계면 끝나요.</p>
 
-      <!-- 13주차: 작성 중인 요청을 임시 보관·복구했다는 안내와 "처음부터 입력하기" -->
+      <!-- 13주차: 작성 중인 요청을 임시 보관·복구했다는 안내와 지우기 버튼 -->
+      <!-- 14주차 개선(13주차 U2): 버튼 이름에 지우는 범위를 넣고, 누르기 전에 보낸 요청은 그대로라는 안내를 보여 준다 -->
       <div class="draft-notice">
-        <p id="draftStatus" role="status" aria-live="polite"></p>
-        <button id="draftDiscard" class="secondary-button" type="button" hidden>처음부터 입력하기</button>
+        <div class="draft-text">
+          <p id="draftStatus" role="status" aria-live="polite"></p>
+          <p id="draftHint" class="draft-hint" hidden>버튼을 눌러도 이미 보낸 요청은 '내 요청 목록'에 그대로 남아요.</p>
+        </div>
+        <button id="draftDiscard" class="secondary-button" type="button" aria-describedby="draftHint" hidden>작성 중인 내용만 지우기</button>
       </div>
 
       <!-- 시작 화면 -->
@@ -553,6 +557,6 @@
   </footer>
 
   <!-- HTML 요소가 모두 만들어진 뒤 JavaScript를 실행하도록 body 끝에서 불러온다 -->
-  <script src="script.js?v=20261130"></script>
+  <script src="script.js?v=20261206"></script>
 </body>
 </html>

@@ -216,6 +216,7 @@ const DRAFT_KEY = 'jjpick.requestDraft.v1';
 const draftNotice = document.querySelector('.draft-notice');
 const draftStatus = document.querySelector('#draftStatus');
 const draftDiscard = document.querySelector('#draftDiscard');
+const draftHint = document.querySelector('#draftHint');   // 14주차: 누르기 전에 보이는 안내
 let currentStep = 1;
 
 // 단계 하나만 보여 주고, 위쪽 단계 표시와 진행 문구를 함께 바꾼다
@@ -712,6 +713,12 @@ function showDraftStatus(text, isError) {
   draftNotice.classList.toggle('is-error', isError === true);
 }
 
+// 14주차 개선(13주차 U2): 지우기 버튼과 "보낸 요청은 그대로" 안내를 함께 보이고 숨긴다
+function setDiscardVisible(visible) {
+  draftDiscard.hidden = !visible;
+  draftHint.hidden = !visible;
+}
+
 function saveDraft() {
   if (requestFlow.hidden) {
     return;
@@ -727,7 +734,7 @@ function saveDraft() {
     if (draftStatus.textContent !== savedText) {
       showDraftStatus(savedText, false);
     }
-    draftDiscard.hidden = false;
+    setDiscardVisible(true);
   } catch (error) {
     showDraftStatus('작성 내용을 임시 보관하지 못했어요. 지금 입력한 내용은 화면에 그대로 있지만, 새로고침하면 사라질 수 있어요.', true);
   }
@@ -752,7 +759,7 @@ function clearDraft() {
   } catch (error) {
     // 저장소에 접근할 수 없으면 지울 것도 없다
   }
-  draftDiscard.hidden = true;
+  setDiscardVisible(false);
   showDraftStatus('', false);
 }
 
@@ -800,7 +807,7 @@ function restoreDraft() {
     restoredText += ' 보내려면 아래 안내 확인에 다시 체크해 주세요.';
   }
   showDraftStatus(restoredText, false);
-  draftDiscard.hidden = false;
+  setDiscardVisible(true);
 }
 
 // 입력·선택이 바뀔 때마다 보관한다
@@ -809,7 +816,7 @@ function restoreDraft() {
   form.addEventListener('change', saveDraft);
 });
 
-// 처음부터 입력하기: 임시값과 입력을 지우고 빈 1단계를 연다(내 요청 목록은 그대로)
+// 작성 중인 내용만 지우기(13주차 '처음부터 입력하기'): 임시값과 입력을 지우고 빈 1단계를 연다(내 요청 목록은 그대로)
 draftDiscard.addEventListener('click', function () {
   if (isSubmitting) {
     return;
@@ -819,7 +826,7 @@ draftDiscard.addEventListener('click', function () {
   resetRequest();
   goToStep(1);
   const discardedText = discardedName !== '' ? '작성하던 "' + discardedName + '" 내용을 지웠어요. ' : '';
-  showDraftStatus(discardedText + '처음부터 입력할 수 있어요. 내 요청 목록은 그대로예요.', false);
+  showDraftStatus(discardedText + '처음부터 입력할 수 있어요. 이미 보낸 요청은 내 요청 목록에 그대로 있어요.', false);
 });
 
 // ===== 중간고사: 내 요청 목록 (요청 완료 → 목록 추가 → 취소 / 다시 요청) =====

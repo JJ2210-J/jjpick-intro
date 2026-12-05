@@ -745,6 +745,22 @@ main[tabindex]:focus-visible {
   border: 0;
 }
 
+/* 14주차: 안내 두 줄(상태 + 보낸 요청은 그대로)을 한 묶음으로 */
+.draft-text {
+  flex: 1 1 320px;
+}
+
+.draft-notice .draft-hint {
+  margin-top: 6px;
+  color: #2f5d43;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.draft-notice .draft-hint[hidden] {
+  display: none;
+}
+
 .draft-notice .secondary-button {
   padding: 8px 16px;
   font-size: 15px;
