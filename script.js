@@ -252,13 +252,15 @@ function showStep(step, save) {
 }
 
 // 단계를 옮긴 뒤 커서를 그 단계로 옮긴다(1단계는 입력칸, 나머지는 제목)
-function focusStep(step) {
+// 기말: preventScroll 이 true 면 화면은 그대로 두고 커서만 옮긴다(첫 화면 시작 버튼에서 사용)
+function focusStep(step, preventScroll) {
+  const option = { preventScroll: preventScroll === true };
   if (step === 1) {
-    itemInput.focus();
+    itemInput.focus(option);
     return;
   }
   const stepBox = document.querySelector('.request-step[data-step="' + step + '"]');
-  stepBox.querySelector('h3').focus();
+  stepBox.querySelector('h3').focus(option);
 }
 
 function goToStep(step) {
@@ -271,6 +273,20 @@ document.querySelector('#requestStart').addEventListener('click', function () {
   requestIntro.hidden = true;
   requestFlow.hidden = false;
   goToStep(1);
+});
+
+// --- 기말 최종 개선: 첫 화면의 "고민 중인 제품 추천 요청하기" ---
+// 아직 시작 전이면 1단계를 바로 열고, 이미 쓰는 중이면(새로고침 복구 포함) 그 단계로 데려간다.
+// 추천 요청 영역 맨 위(진행 단계가 보이는 곳)로 이동한 뒤 커서를 옮긴다. JS 가 없으면 링크(#request)로만 이동한다.
+document.querySelector('#heroStart').addEventListener('click', function (event) {
+  event.preventDefault();
+  if (requestIntro.hidden === false) {
+    requestIntro.hidden = true;
+    requestFlow.hidden = false;
+    showStep(1);
+  }
+  document.querySelector('#request').scrollIntoView({ block: 'start' });
+  focusStep(currentStep, true);
 });
 
 // --- 이전·수정 버튼: data-go 에 적힌 단계로 돌아간다(입력한 값은 그대로 남아 있다) ---
